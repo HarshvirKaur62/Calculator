@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator | Harshvir Kaur</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <main class="calculator">
+
+        <!-- Display -->
+        <div id="display">0</div>
+
+        <!-- Calculator Buttons -->
+        <div class="buttons">
+
+            <button class="box function" data-action="backspace">Back</button>
+            <button class="box function" data-action="clear">AC</button>
+            <button class="box function" data-action="percent">%</button>
+            <button class="box operator" data-operator="/">÷</button>
+
+            <button class="box number" data-number="7">7</button>
+            <button class="box number" data-number="8">8</button>
+            <button class="box number" data-number="9">9</button>
+            <button class="box operator" data-operator="*">×</button>
+
+            <button class="box number" data-number="4">4</button>
+            <button class="box number" data-number="5">5</button>
+            <button class="box number" data-number="6">6</button>
+            <button class="box operator" data-operator="-">−</button>
+
+            <button class="box number" data-number="1">1</button>
+            <button class="box number" data-number="2">2</button>
+            <button class="box number" data-number="3">3</button>
+            <button class="box operator" data-operator="+">+</button>
+
+            <button class="box number" data-action="sign">+/-</button>
+            <button class="box number" data-number="0">0</button>
+            <button class="box number" data-number=".">.</button>
+            <button class="box operator" data-action="calculate">=</button>
+
+        </div>
+
+    </main>
+
+
+    <script>
+
+        const display = document.getElementById("display");
+
+        let currentValue = "0";
+        let previousValue = null;
+        let operator = null;
+        let waitingForNewValue = false;
+
+
+        // Update display
+        function updateDisplay() {
+            display.textContent = currentValue;
+        }
+
+
+        // Number buttons
+        document.querySelectorAll("[data-number]").forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                const number = button.dataset.number;
+
+                if (waitingForNewValue) {
+                    currentValue = number === "." ? "0." : number;
+                    waitingForNewValue = false;
+                }
+
+                else if (number === "." && currentValue.includes(".")) {
+                    return;
+                }
+
+                else if (currentValue === "0" && number !== ".") {
+                    currentValue = number;
+                }
+
+                else {
+                    currentValue += number;
+                }
+
+                updateDisplay();
+            });
+
+        });
+
+
+        // Operator buttons
+        document.querySelectorAll("[data-operator]").forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                const nextOperator = button.dataset.operator;
+
+                if (operator && waitingForNewValue) {
+                    operator = nextOperator;
+                    return;
+                }
+
+                if (previousValue !== null && operator) {
+                    calculateResult();
+                }
+
+                previousValue = parseFloat(currentValue);
+                operator = nextOperator;
+                waitingForNewValue = true;
+
+            });
+
+        });
+
+
+        // Calculate result
+        function calculateResult() {
+
+            if (operator === null || previousValue === null) {
+                return;
+            }
+
+            const current = parseFloat(currentValue);
+            let result;
+
+            switch (operator) {
+
+                case "+":
+                    result = previousValue + current;
+                    break;
+
+                case "-":
+                    result = previousValue - current;
+                    break;
+
+                case "*":
+                    result = previousValue * current;
+                    break;
+
+                case "/":
+
+                    if (current === 0) {
+                        currentValue = "Error";
+                        previousValue = null;
+                        operator = null;
+                        waitingForNewValue = true;
+                        updateDisplay();
+                        return;
+                    }
+
+                    result = previousValue / current;
+                    break;
+            }
+
+            // Remove unnecessary decimal places
+            currentValue = String(
+                Number(result.toFixed(10))
+            );
+
+            previousValue = null;
+            operator = null;
+            waitingForNewValue = true;
+
+            updateDisplay();
+        }
+
+
+        // Special buttons
+        document.querySelectorAll("[data-action]").forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                const action = button.dataset.action;
+
+
+                // Clear
+                if (action === "clear") {
+
+                    currentValue = "0";
+                    previousValue = null;
+                    operator = null;
+                    waitingForNewValue = false;
+
+                    updateDisplay();
+                }
+
+
+                // Backspace
+                else if (action === "backspace") {
+
+                    if (waitingForNewValue || currentValue === "Error") {
+                        return;
+                    }
+
+                    if (currentValue.length > 1) {
+                        currentValue = currentValue.slice(0, -1);
+                    }
+
+                    else {
+                        currentValue = "0";
+                    }
+
+                    updateDisplay();
+                }
+
+
+                // Percentage
+                else if (action === "percent") {
+
+                    currentValue = String(
+                        parseFloat(currentValue) / 100
+                    );
+
+                    updateDisplay();
+                }
+
+
+                // Positive / Negative
+                else if (action === "sign") {
+
+                    if (currentValue !== "0" && currentValue !== "Error") {
+
+                        currentValue = currentValue.startsWith("-")
+                            ? currentValue.slice(1)
+                            : "-" + currentValue;
+
+                    }
+
+                    updateDisplay();
+                }
+
+
+                // Equals
+                else if (action === "calculate") {
+
+                    calculateResult();
+
+                }
+
+            });
+
+        });
+
+
+        // Keyboard support
+        document.addEventListener("keydown", (event) => {
+
+            const key = event.key;
+
+
+            // Numbers
+            if ((key >= "0" && key <= "9") || key === ".") {
+
+                const button = document.querySelector(
+                    `[data-number="${key}"]`
+                );
+
+                if (button) {
+                    button.click();
+                }
+
+            }
+
+
+            // Operators
+            else if (key === "+") {
+
+                document.querySelector(
+                    '[data-operator="+"]'
+                ).click();
+
+            }
+
+            else if (key === "-") {
+
+                document.querySelector(
+                    '[data-operator="-"]'
+                ).click();
+
+            }
+
+            else if (key === "*") {
+
+                document.querySelector(
+                    '[data-operator="*"]'
+                ).click();
+
+            }
+
+            else if (key === "/") {
+
+                event.preventDefault();
+
+                document.querySelector(
+                    '[data-operator="/"]'
+                ).click();
+
+            }
+
+
+            // Enter
+            else if (key === "Enter" || key === "=") {
+
+                document.querySelector(
+                    '[data-action="calculate"]'
+                ).click();
+
+            }
+
+
+            // Escape = AC
+            else if (key === "Escape") {
+
+                document.querySelector(
+                    '[data-action="clear"]'
+                ).click();
+
+            }
+
+
+            // Backspace
+            else if (key === "Backspace") {
+
+                document.querySelector(
+                    '[data-action="backspace"]'
+                ).click();
+
+            }
+
+
+            // Percentage
+            else if (key === "%") {
+
+                document.querySelector(
+                    '[data-action="percent"]'
+                ).click();
+
+            }
+
+        });
+
+    </script>
+
+</body>
+</html>
